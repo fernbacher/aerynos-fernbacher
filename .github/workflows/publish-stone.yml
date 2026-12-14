@@ -1,0 +1,90 @@
+name: Publish AerynOS repository
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-stone
+  cancel-in-progress: false
+
+env:
+  OS_TOOLS_COMMIT: 1317f874a3b5104c4f44cb17520a328f96ccaa79
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check upstream releases
+        id: plan
+        run: python3 scripts/repository.py plan
+
+      - name: Check out pinned AerynOS tools
+        if: steps.plan.outputs.build == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: AerynOS/os-tools
+          ref: ${{ env.OS_TOOLS_COMMIT }}
+          path: .aeryn/os-tools
+          persist-credentials: false
+
+      - name: Prepare the build environment
+        if: steps.plan.outputs.build == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || true)" == 1 ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          sudo apt-get update
+          sudo apt-get install --yes clang-18 cpio libarchive-tools uidmap
+          runner_user="$(id --user --name)"
+          if ! grep -q "^${runner_user}:" /etc/subuid; then
+            sudo usermod --add-subuids 2000000-2065535 "$runner_user"
+          fi
+          if ! grep -q "^${runner_user}:" /etc/subgid; then
+            sudo usermod --add-subgids 2000000-2065535 "$runner_user"
+          fi
+          unshare --user --map-root-user --mount sh -c 'mount --make-rprivate /'
+          rustup toolchain install 1.94 --profile minimal
+
+      - name: Build pinned moss and Boulder
+        if: steps.plan.outputs.build == 'true'
+        working-directory: .aeryn/os-tools
+        env:
+          CC: clang-18
+          CXX: clang++-18
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.94 build --locked --profile onboarding --package boulder --package moss
+          mkdir -p "$GITHUB_WORKSPACE/.aeryn"/{bin,data,config}
+          install -m 0755 target/onboarding/{boulder,moss} "$GITHUB_WORKSPACE/.aeryn/bin/"
+          cp -R boulder/data/macros "$GITHUB_WORKSPACE/.aeryn/data/macros"
+
+      - name: Configure Boulder
+        if: steps.plan.outputs.build == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          aeryn="$GITHUB_WORKSPACE/.aeryn"
+          boulder=("$aeryn/bin/boulder" --yes --cache-dir "$aeryn/cache"
+            --config-dir "$aeryn/config" --data-dir "$aeryn/data" --moss-root "$aeryn/moss")
+          "${boulder[@]}" profile add --repo \
+            name=unstable,base-uri=https://cdn.aerynos.dev/,channel=main,version=stream/unstable,arch=x86_64,priority=0 \
+            extras-x86_64
+
+      - name: Build changes and publish the combined index
+        if: steps.plan.outputs.build == 'true'
+        run: python3 scripts/repository.py publish
