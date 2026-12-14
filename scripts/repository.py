@@ -85,16 +85,12 @@ def plan(old):
         raise ValueError("Missing package directories; refusing to remove packages")
     changes, errors = {}, []
     for name, folder in sorted(packages.items()):
-        if name not in old and name in seeds:
-            changes[name] = seeds[name]
-            print(name, "import pinned package")
-            continue
-        previous = old.get(name, {}).get("source", "")
+        previous = old.get(name, seeds.get(name, {})).get("source", "")
         try:
             source = output(sys.executable, "prepare_recipe.py", previous, cwd=folder)
             if not source:
                 raise ValueError("Empty version")
-            if source != previous:
+            if name not in old or source != previous:
                 changes[name] = {"source": source}
             print(name, source)
         except (ValueError, subprocess.CalledProcessError) as error:
@@ -129,9 +125,6 @@ def assemble(old, changes, errors):
     state = old.copy()
     OUT.mkdir()
     for name, candidate in changes.items():
-        if "repo" in candidate:
-            state[name] = candidate
-            continue
         try:
             new = build(name, candidate["source"])
             if new["file"] == old.get(name, {}).get("file"):
@@ -153,12 +146,7 @@ def assemble(old, changes, errors):
         if item == old.get(name):
             download(filename).rename(target)
         else:
-            if "repo" in item:
-                repo = item.pop("repo")
-                run("curl", "-fsSL", "--retry", "3", "-o", target,
-                    f"https://github.com/fernbacher/{repo}/releases/download/repository/{filename}")
-            else:
-                (WORK / name / filename).rename(target)
+            (WORK / name / filename).rename(target)
             uploads.append(target)
         if target.stat().st_size >= 2**31:
             raise ValueError(f"{filename} exceeds GitHub's per-file limit")

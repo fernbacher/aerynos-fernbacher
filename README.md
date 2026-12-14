@@ -47,8 +47,9 @@ The package names and profile paths are the same. No uninstall is needed.
 
 ## How it works
 
-The first publication imports the exact packages listed in `seed.json`
-and checks their SHA-256 hashes. Later runs use the combined release.
+If the `repository` release is absent, the workflow builds each package
+directly from its upstream distribution. `seed.json` stores baseline versions
+and checksums for the initial checks. Later runs use the published state.
 GitHub Actions checks every six hours and builds only changed packages.
 Helium tarballs are checked against the pinned signing key. Phoenix uses
 FLWC's SHA-256, not a Discord signature. Nuvio uses GitHub's release digest.

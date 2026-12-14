@@ -8,6 +8,14 @@ from scripts import repository as repo
 
 
 class Publication(unittest.TestCase):
+    def test_empty_release_builds_from_upstream_even_at_baseline(self):
+        with patch.object(repo, "output", side_effect=lambda *args, cwd: args[-1]) as check:
+            result = repo.plan({})
+        for name in ("helium-bin", "discord-phoenix-bin", "nuvio-bin"):
+            self.assertIn(name, result["changes"])
+            self.assertEqual(set(result["changes"][name]), {"source"})
+        self.assertGreaterEqual(check.call_count, 3)
+
     def test_partial_update(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
