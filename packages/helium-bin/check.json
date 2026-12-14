@@ -1,0 +1,4 @@
+{
+  "files": ["/usr/bin/helium", "/usr/lib/helium/helium", "/usr/share/applications/helium.desktop"],
+  "exclude": ["libQt5", "libQt6"]
+}

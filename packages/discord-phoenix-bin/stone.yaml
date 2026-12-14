@@ -1,0 +1,47 @@
+name        : discord-phoenix-bin
+version     : "2.0.101495"
+release     : 4
+homepage    : https://discord.com/
+upstreams   :
+    - https://aur.flwc.cc/repo/x86_64/discord-phoenix-bin-2.0.101495-4-x86_64.pkg.tar.zst:
+        hash: 2126a8704216779b7469ecdb9b2f883102259c4ff8f0532d2a9c0271c7cfa580
+        unpack: false
+summary     : Discord Phoenix development client
+description : |
+    Unofficial packaging of the Discord Phoenix development build for x86_64.
+license     :
+    - LicenseRef-Discord
+builddeps   :
+    - bsdtar
+rundeps     :
+    - vulkan-loader
+debug       : false
+strip       : false
+install     : |
+    archive="%(sourcedir)/discord-phoenix-bin-%(version)-%(release)-x86_64.pkg.tar.zst"
+    app="%(installroot)%(libdir)/discord-phoenix"
+
+    bsdtar --no-same-owner --no-same-permissions -xf "$archive" opt/discord-phoenix/
+    %install_dir "$app"
+    cp -a opt/discord-phoenix/. "$app/"
+    rm -f "$app/bin/discord-phoenix-streamdisguise" "$app/bin/streamdisguise"
+
+    %install_dir "%(installroot)%(bindir)"
+    cat > "%(installroot)%(bindir)/discord-phoenix" <<'EOF'
+    #!/bin/sh
+    exec /usr/lib/discord-phoenix/bin/discord-phoenix "$@"
+    EOF
+    chmod 0755 "%(installroot)%(bindir)/discord-phoenix"
+
+    %install_dir "%(installroot)%(datadir)/applications"
+    cat > "%(installroot)%(datadir)/applications/com.discord.libdiscord.desktop" <<'EOF'
+    [Desktop Entry]
+    Type=Application
+    Name=Discord Phoenix
+    Comment=Discord Phoenix development client
+    Exec=discord-phoenix
+    Icon=discord
+    StartupWMClass=com.discord.libdiscord
+    Terminal=false
+    Categories=Network;InstantMessaging;
+    EOF

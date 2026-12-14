@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 fernbacher
+# SPDX-License-Identifier: MPL-2.0
+
+name        : helium-bin
+version     : "0.23.1.1"
+release     : 25
+homepage    : https://helium.computer/
+upstreams   :
+    - https://github.com/imputnet/helium-linux/releases/download/0.23.1.1/helium-0.23.1.1-x86_64_linux.tar.xz:
+        hash: 2c20396cfabe9d554503f6c754b7d646e015d9f260780b09565efd876c6c579d
+    - https://raw.githubusercontent.com/imputnet/helium-linux/0.23.1.1/package/net.imput.helium.metainfo.xml:
+        hash: 6dbfaa98414ead8eaecb1885b85798270acbba805df75ff8fb6ae60331586170
+        unpack: false
+        rename: net.imput.helium.metainfo.xml
+summary     : Private, fast, and honest web browser
+description : |
+    Helium is a private, fast, and honest Chromium-based web browser.
+    This package repackages Helium's signed upstream Linux binary release.
+license     :
+    - BSD-3-Clause
+    - GPL-3.0-only
+rundeps     :
+    - ca-certificates
+    - liberation-fonts-ttf
+    - vulkan-loader
+    - xdg-utils
+rundeps-exclude:
+    # These shims are optional desktop integrations selected at runtime.
+    - 'soname\(libQt5.*\.so.*\)'
+    - 'soname\(libQt6.*\.so.*\)'
+debug       : false
+strip       : false
+install     : |
+    helium_dir="%(installroot)%(libdir)/helium"
+
+    %install_dir "$helium_dir"
+    cp -a . "$helium_dir/"
+
+    # The upstream profile targets /opt and AerynOS does not ship AppArmor.
+    rm -v "$helium_dir/apparmor.cfg"
+
+    sed -Ei 's/(CHROME_VERSION_EXTRA=).*/\1"AerynOS (moss)"/' \
+        "$helium_dir/helium-wrapper"
+
+    %install_file helium.desktop \
+        "%(installroot)%(datadir)/applications/helium.desktop"
+    %install_file product_logo_256.png \
+        "%(installroot)%(datadir)/icons/hicolor/256x256/apps/helium.png"
+    %install_file "%(sourcedir)/net.imput.helium.metainfo.xml" \
+        "%(installroot)%(datadir)/metainfo/net.imput.helium.metainfo.xml"
+
+    %install_dir "%(installroot)%(bindir)"
+    ln -srv "$helium_dir/helium-wrapper" \
+        "%(installroot)%(bindir)/helium"

@@ -1,0 +1,48 @@
+name        : nuvio-bin
+version     : "0.1.43-beta"
+release     : 1
+homepage    : https://github.com/NuvioMedia/NuvioDesktop
+upstreams   :
+    - https://github.com/NuvioMedia/NuvioDesktop/releases/download/0.1.43-beta/Nuvio-Linux-x86_64-0.1.43-beta.deb:
+        hash: d4c6ab6808f12b75535ee45269ddab39c84ee27fc93c5855eceb6ac3d1b5ddec
+        unpack: false
+summary     : Nuvio desktop media player
+description : |
+    Nuvio Desktop with its upstream Java runtime for x86_64.
+license     :
+    - GPL-3.0
+builddeps   :
+    - bsdtar
+    - patchelf
+rundeps     :
+    - mpv-libs
+    - webkit2gtk41
+    - libxcomposite
+    - gstreamer-plugins-good
+    - gstreamer-plugin-libav
+    - glib-networking
+    - xdg-utils
+debug       : false
+strip       : false
+install     : |
+    bsdtar -xf "%(sourcedir)/Nuvio-Linux-x86_64-%(version).deb" 'data.tar.*'
+    bsdtar --no-same-owner --no-same-permissions -xf data.tar.*
+    app="%(installroot)%(libdir)/nuvio"
+    %install_dir "$app"
+    cp -a opt/nuvio/bin opt/nuvio/lib "$app/"
+    # Resolve the bundled JVM locally, including during Boulder's ELF scan.
+    for lib in "$app"/lib/runtime/lib/*.so; do
+        if patchelf --print-needed "$lib" | grep -qx libjvm.so; then
+            patchelf --add-rpath '$ORIGIN/server' "$lib"
+        fi
+    done
+    %install_file opt/nuvio/share/doc/copyright "%(installroot)%(datadir)/doc/nuvio/copyright"
+    %install_file opt/nuvio/lib/Nuvio.png "%(installroot)%(datadir)/icons/hicolor/256x256/apps/nuvio.png"
+    %install_file usr/share/applications/nuvio.desktop "%(installroot)%(datadir)/applications/nuvio.desktop"
+    sed -i 's|^Exec=/opt/nuvio/bin/Nuvio|Exec=nuvio|;s|^Icon=.*|Icon=nuvio|' "%(installroot)%(datadir)/applications/nuvio.desktop"
+    %install_dir "%(installroot)%(bindir)"
+    cat > "%(installroot)%(bindir)/nuvio" <<'EOF'
+    #!/bin/sh
+    exec /usr/lib/nuvio/bin/Nuvio "$@"
+    EOF
+    chmod 0755 "%(installroot)%(bindir)/nuvio"

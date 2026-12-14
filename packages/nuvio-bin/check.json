@@ -1,0 +1,4 @@
+{
+  "files": ["/usr/bin/nuvio", "/usr/lib/nuvio/bin/Nuvio", "/usr/lib/nuvio/lib/runtime/lib/server/libjvm.so", "/usr/share/icons/hicolor/256x256/apps/nuvio.png", "/usr/share/applications/nuvio.desktop"],
+  "exclude": ["soname(libjvm.so"]
+}

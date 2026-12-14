@@ -1,0 +1,20 @@
+{
+  "helium-bin": {
+    "repo": "helium-aerynos",
+    "source": "0.23.1.1 25 2c20396cfabe9d554503f6c754b7d646e015d9f260780b09565efd876c6c579d",
+    "file": "helium-bin-0.23.1.1-25-1-x86_64.stone",
+    "sha256": "306f9264cee47ce716602516f9218796e843c7d1377b885ab50c66d721c1b9a2"
+  },
+  "discord-phoenix-bin": {
+    "repo": "phoenix-discord-aerynos",
+    "source": "2.0.101495-4 2126a8704216779b7469ecdb9b2f883102259c4ff8f0532d2a9c0271c7cfa580",
+    "file": "discord-phoenix-bin-2.0.101495-4-1-x86_64.stone",
+    "sha256": "b0950104320e6262392cc9bd8e5f1e952a1113cdfc87b5218029340cacabdd93"
+  },
+  "nuvio-bin": {
+    "repo": "nuvio-aerynos",
+    "source": "0.1.43-beta 1 d4c6ab6808f12b75535ee45269ddab39c84ee27fc93c5855eceb6ac3d1b5ddec",
+    "file": "nuvio-bin-0.1.43-beta-1-1-x86_64.stone",
+    "sha256": "2427c9a3b8b396d46509ca41654fec421c6935f53c7a25a058abb7f401e423ae"
+  }
+}
