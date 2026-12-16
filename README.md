@@ -7,7 +7,7 @@ My unofficial x86_64 moss repository for AerynOS.
 | `helium-bin` | [Helium](https://github.com/imputnet/helium-linux), signed stable Linux builds |
 | `discord-phoenix-bin` | [FLWC](https://aur.flwc.cc/packages/discord-phoenix-bin), a modified Discord development build without the StreamDisguise launcher |
 | `nuvio-bin` | [Nuvio Desktop](https://github.com/NuvioMedia/NuvioDesktop), latest Linux release including beta builds |
-| `opencode-bin` | [OpenCode](https://github.com/opencode-ai/opencode), official Linux x86_64 binary release |
+| `opencode-bin` | [OpenCode Desktop](https://opencode.ai/desktop), official Linux x86_64 desktop app |
 
 ## Install
 
@@ -54,7 +54,8 @@ directly from its upstream distribution. `seed.json` stores baseline versions
 and checksums for the initial checks. Later runs use the published state.
 GitHub Actions checks every six hours and builds only changed packages.
 Helium tarballs are checked against the pinned signing key. Phoenix uses
-FLWC's SHA-256, not a Discord signature. Nuvio uses GitHub's release digest.
+FLWC's SHA-256, not a Discord signature. Nuvio and OpenCode Desktop use
+GitHub's release digests.
 
 Each index has a matching `state-<index SHA-256>.json` with source versions
 and package checksums. Packages and state are uploaded before `stone.index`.
@@ -64,7 +65,7 @@ updates can still ship. The run reports the failure for investigation.
 After verifying GitHub's SHA-256 digests for the published index, state and
 current packages, the workflow removes superseded state files and keeps the
 latest two builds of each package. With four apps that normally means up
-to twelve assets, including the index, checksums and state. If your cached
+to eleven assets, including the index, checksums and state. If your cached
 index points to an old package, refresh it with `sudo moss repo update fernbacher`.
 [GitHub limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 each release to 1,000 files, each under 2 GiB. Updates need room for the
