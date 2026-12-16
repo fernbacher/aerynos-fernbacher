@@ -7,6 +7,7 @@ My unofficial x86_64 moss repository for AerynOS.
 | `helium-bin` | [Helium](https://github.com/imputnet/helium-linux), signed stable Linux builds |
 | `discord-phoenix-bin` | [FLWC](https://aur.flwc.cc/packages/discord-phoenix-bin), a modified Discord development build without the StreamDisguise launcher |
 | `nuvio-bin` | [Nuvio Desktop](https://github.com/NuvioMedia/NuvioDesktop), latest Linux release including beta builds |
+| `opencode-bin` | [OpenCode](https://github.com/opencode-ai/opencode), official Linux x86_64 binary release |
 
 ## Install
 
@@ -24,6 +25,7 @@ Install the packages you want:
 sudo moss pkg add helium-bin
 sudo moss pkg add discord-phoenix-bin
 sudo moss pkg add nuvio-bin
+sudo moss pkg add opencode-bin
 ```
 
 Run `sudo moss sync --update` for updates. If Phoenix plays videos without
@@ -61,8 +63,8 @@ updates can still ship. The run reports the failure for investigation.
 
 After verifying GitHub's SHA-256 digests for the published index, state and
 current packages, the workflow removes superseded state files and keeps the
-latest two builds of each package. With three apps that normally means up
-to nine assets, including the index, checksums and state. If your cached
+latest two builds of each package. With four apps that normally means up
+to twelve assets, including the index, checksums and state. If your cached
 index points to an old package, refresh it with `sudo moss repo update fernbacher`.
 [GitHub limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 each release to 1,000 files, each under 2 GiB. Updates need room for the
