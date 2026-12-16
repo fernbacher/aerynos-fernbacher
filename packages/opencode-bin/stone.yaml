@@ -1,37 +1,35 @@
 name        : opencode-bin
-version     : "0.0.55"
-release     : 1
-homepage    : https://opencode.ai/
+version     : "2.5.1"
+release     : 2
+homepage    : https://opencode.ai/desktop
 upstreams   :
-    - https://github.com/opencode-ai/opencode/releases/download/v0.0.55/opencode-linux-amd64.deb:
-        hash: 50ba7f69229cec1c326222d07e6c3d06f2a3083da3a1693e6ddfc31d8d7a3e68
+    - https://github.com/anomalyco/opencode/releases/download/v2.5.1/opencode-desktop-linux-amd64.deb:
+        hash: 9c0b7bb8da25c628a7dec41779d242b0fc330a6577238e29d382eb636324d3f2
         unpack: false
-summary     : OpenCode AI coding agent
+summary     : OpenCode Desktop
 description : |
-    OpenCode is a powerful AI coding agent built for the terminal.
-    This package repackages the official Linux x86_64 binary release.
+    Official OpenCode desktop app and bundled coding agent for Linux.
 license     :
     - MIT
 builddeps   :
     - bsdtar
-rundeps     : []
+rundeps     :
+    - libnotify
+    - libsecret
+    - libxscrnsaver
+    - libxtst
+    - xdg-utils
 debug       : false
 strip       : false
 install     : |
-    bsdtar -xf "%(sourcedir)/opencode-linux-amd64.deb" 'data.tar.*'
+    bsdtar -xf "%(sourcedir)/opencode-desktop-linux-amd64.deb" 'data.tar.*'
     bsdtar --no-same-owner --no-same-permissions -xf data.tar.*
-    %install_dir "%(installroot)%(bindir)"
-    cp usr/bin/opencode "%(installroot)%(bindir)/opencode"
-    chmod 0755 "%(installroot)%(bindir)/opencode"
-    %install_dir "%(installroot)%(datadir)/applications"
-    cat > "%(installroot)%(datadir)/applications/opencode.desktop" <<'EOF'
-    [Desktop Entry]
-    Type=Application
-    Name=OpenCode
-    Comment=Powerful AI coding agent for the terminal
-    Exec=opencode
-    Icon=opencode
-    Terminal=false
-    Categories=Development;IDE;
-    StartupNotify=true
+    %install_dir "%(installroot)%(libdir)" "%(installroot)%(bindir)" "%(installroot)%(datadir)"
+    cp -a opt/OpenCode "%(installroot)%(libdir)/opencode"
+    cp -a usr/share/{applications,icons,metainfo} "%(installroot)%(datadir)/"
+    sed -i 's|^Exec=/opt/OpenCode/ai.opencode|Exec=opencode-desktop|' "%(installroot)%(datadir)"/applications/*.desktop
+    cat > "%(installroot)%(bindir)/opencode-desktop" <<'EOF'
+    #!/bin/sh
+    exec /usr/lib/opencode/ai.opencode "$@"
     EOF
+    chmod 0755 "%(installroot)%(bindir)/opencode-desktop"
