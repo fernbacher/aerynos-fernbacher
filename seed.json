@@ -7,5 +7,8 @@
   },
   "nuvio-bin": {
     "source": "0.1.43-beta 1 d4c6ab6808f12b75535ee45269ddab39c84ee27fc93c5855eceb6ac3d1b5ddec"
+  },
+  "opencode-bin": {
+    "source": "0.0.55 1 50ba7f69229cec1c326222d07e6c3d06f2a3083da3a1693e6ddfc31d8d7a3e68"
   }
 }
