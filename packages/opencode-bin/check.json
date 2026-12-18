@@ -1,10 +1,9 @@
 {
   "files": [
     "/usr/bin/opencode-desktop",
-    "/usr/lib/opencode/ai.opencode",
-    "/usr/lib/opencode/resources/app.asar",
-    "/usr/lib/opencode/resources/opencode-cli",
+    "/usr/share/opencode/opencode-cli",
+    "/usr/share/opencode/opencode-cli.version",
     "/usr/share/applications/ai.opencode.desktop.desktop",
-    "/usr/share/icons/hicolor/128x128/apps/ai.opencode.png"
+    "/usr/share/icons/hicolor/128x128/apps/opencode.png"
   ]
 }

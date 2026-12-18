@@ -1,10 +1,10 @@
 name        : opencode-bin
-version     : "2.5.1"
-release     : 2
+version     : "2.6.3"
+release     : 3
 homepage    : https://opencode.ai/desktop
 upstreams   :
-    - https://github.com/anomalyco/opencode/releases/download/v2.5.1/opencode-desktop-linux-amd64.deb:
-        hash: 9c0b7bb8da25c628a7dec41779d242b0fc330a6577238e29d382eb636324d3f2
+    - https://github.com/anomalyco/opencode/releases/download/v2.6.3/opencode-desktop-linux-amd64.deb:
+        hash: 5255e3f090484b53c2ac7ac66acc3c8ae7ebd0542ef6d210e433cf9b75820e40
         unpack: false
 summary     : OpenCode Desktop
 description : |
@@ -14,22 +14,34 @@ license     :
 builddeps   :
     - bsdtar
 rundeps     :
-    - libnotify
-    - libsecret
-    - libxscrnsaver
-    - libxtst
+    - alsa-lib
+    - at-spi2-core-atk
+    - cairo
+    - cups-libs
+    - dbus
+    - fontconfig
+    - libdrm
+    - libgbm
+    - libstdc++
+    - libx11
+    - libxcomposite
+    - libxdamage
+    - libxfixes
+    - libxkbcommon
+    - libxrandr
+    - nss
+    - pango
+    - wayland
     - xdg-utils
 debug       : false
 strip       : false
 install     : |
     bsdtar -xf "%(sourcedir)/opencode-desktop-linux-amd64.deb" 'data.tar.*'
     bsdtar --no-same-owner --no-same-permissions -xf data.tar.*
-    %install_dir "%(installroot)%(libdir)" "%(installroot)%(bindir)" "%(installroot)%(datadir)"
-    cp -a opt/OpenCode "%(installroot)%(libdir)/opencode"
-    cp -a usr/share/{applications,icons,metainfo} "%(installroot)%(datadir)/"
-    sed -i 's|^Exec=/opt/OpenCode/ai.opencode|Exec=opencode-desktop|' "%(installroot)%(datadir)"/applications/*.desktop
-    cat > "%(installroot)%(bindir)/opencode-desktop" <<'EOF'
-    #!/bin/sh
-    exec /usr/lib/opencode/ai.opencode "$@"
-    EOF
-    chmod 0755 "%(installroot)%(bindir)/opencode-desktop"
+    %install_dir "%(installroot)%(bindir)" "%(installroot)%(datadir)"
+    install -m755 usr/bin/opencode "%(installroot)%(bindir)/opencode-desktop"
+    cp -a usr/share/{applications,icons,doc,opencode} "%(installroot)%(datadir)/"
+    for entry in "%(installroot)%(datadir)"/applications/*.desktop; do
+        sed -i 's|^Exec=/usr/bin/opencode |Exec=opencode-desktop |' "$entry"
+        grep -q '^Exec=opencode-desktop ' "$entry"
+    done
