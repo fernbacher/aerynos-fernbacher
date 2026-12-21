@@ -1,90 +1,64 @@
 #!/usr/bin/env python3
-"""Refresh the recipe from the publisher's current x86-64 package listing."""
-
-import sys
+"""Track Discord's Linux x64 distribution and the pinned desktop patcher."""
+import json
 import re
-import urllib.request
-from html.parser import HTMLParser
+import sys
 from pathlib import Path
+import subprocess
+
+MANIFEST = ("https://updates.discord.com/distributions/phoenix/manifests/latest"
+            "?platform=linux&arch=x64&channel=development")
+ORIGIN = "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64"
 
 
-ORIGIN = "https://aur.flwc.cc"
-LISTING = f"{ORIGIN}/packages/discord-phoenix-bin"
-ASSET = re.compile(r"/repo/x86_64/discord-phoenix-bin-(\d+(?:\.\d+)+)-(\d+)-x86_64\.pkg\.tar\.zst")
-RECIPE = Path(__file__).with_name("stone.yaml")
+def update(previous, full, recipe):
+    parts = full["host_version"]
+    if len(parts) != 3 or not all(type(n) is int and n >= 0 for n in parts):
+        raise ValueError("Invalid Phoenix version")
+    version = ".".join(map(str, parts))
+    url = f"{ORIGIN}/{version}/full.distro"
+    checksum = full["package_sha256"]
+    if full["url"] != url or not re.fullmatch("[a-f0-9]{64}", checksum):
+        raise ValueError("Unexpected Discord download URL or checksum")
 
-
-class PackageRows(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.row = None
-        self.rows = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "tr":
-            self.row = {"links": [], "text": []}
-        if self.row is not None and tag == "a":
-            self.row["links"].append(dict(attrs).get("href", ""))
-
-    def handle_data(self, data):
-        if self.row is not None:
-            self.row["text"].append(data.strip())
-
-    def handle_endtag(self, tag):
-        if tag == "tr" and self.row is not None:
-            self.rows.append(self.row)
-            self.row = None
-
-
-def version_key(version, revision):
-    return tuple(map(int, version.split("."))), int(revision)
-
-
-def main():
-    published, published_sha256 = sys.argv[1].split()
-
-    listing = PackageRows()
-    with urllib.request.urlopen(LISTING, timeout=30) as response:
-        if response.url != LISTING:
-            raise SystemExit("Package listing redirected unexpectedly")
-        listing.feed(response.read().decode("utf-8"))
-
-    candidates = []
-    for row in listing.rows:
-        if "Current" not in row["text"] or "x86_64" not in row["text"]:
-            continue
-        links = [ASSET.fullmatch(url) for url in row["links"]]
-        links = [link for link in links if link]
-        hashes = [part for part in row["text"] if re.fullmatch(r"[a-f0-9]{64}", part)]
-        if len(links) != 1 or len(hashes) != 1:
-            raise SystemExit("Current package row lacks a unique asset and SHA-256")
-        candidates.append((links[0], hashes[0]))
-    if len(candidates) != 1:
-        raise SystemExit("No unique current x86-64 Phoenix package")
-
-    asset, checksum = candidates[0]
-    version, revision = asset.groups()
-    recipe = RECIPE.read_text()
-    baseline = re.search(r'^version\s*:\s*"([\d.]+)"\nrelease\s*:\s*(\d+)$', recipe, re.M)
-    if baseline is None:
-        raise SystemExit("Cannot read the baseline recipe version")
-    if version_key(version, revision) < version_key(*baseline.groups()):
-        raise SystemExit("Refusing to build an older package than the baseline")
-    if (version, revision) == baseline.groups() and f"hash: {checksum}" not in recipe:
-        raise SystemExit("The baseline package checksum changed without a version bump")
-    published_version, published_revision = published.rsplit("-", 1)
-    if version_key(version, revision) < version_key(published_version, published_revision):
-        raise SystemExit("Refusing to downgrade the published repository")
-    if published == f"{version}-{revision}" and published_sha256 != checksum:
-        raise SystemExit("Published source checksum changed without a version bump")
-
-    recipe = re.sub(r'^version\s*:.*$', f'version     : "{version}"', recipe, flags=re.M)
-    recipe = re.sub(r'^release\s*:.*$', f"release     : {revision}", recipe, flags=re.M)
-    recipe = re.sub(r"^    - https://aur\.flwc\.cc/repo/.*:$", f"    - {ORIGIN}{asset[0]}:", recipe, flags=re.M)
-    recipe = re.sub(r"^        hash: [a-f0-9]{64}$", f"        hash: {checksum}", recipe, flags=re.M)
-    RECIPE.write_text(recipe)
-    print(f"{version}-{revision} {checksum}")
+    patcher, = re.findall(r"^        hash: ([a-f0-9]{64})\n        rename: patcher\.tar\.gz$", recipe, re.M)
+    fields = previous.split()
+    old_patcher = None
+    if not fields:
+        old, number, digest = "0.0.0", "0", None
+    elif len(fields) == 4 and "-" not in fields[0]:
+        old, number, digest, old_patcher = fields
+    elif len(fields) == 3:
+        old, number, digest = fields
+    elif len(fields) == 2:
+        old, number = fields[0].rsplit("-", 1)
+        digest = None
+    else:
+        old_source, number, tag, old_hash = fields
+        old = old_source.rsplit("-", 1)[0]
+        digest = None
+    if parts < max([2, 0, 102043], list(map(int, old.split(".")))):
+        raise ValueError("Phoenix release rolled back")
+    if digest and old == version and checksum != digest:
+        raise ValueError("Discord replaced a published Phoenix build")
+    number = max(7, int(number) + (old != version or old_patcher != patcher))
+    for pattern, replacement in (
+        (r"^version\s*:.*", f'version     : "{version}"'),
+        (r"^release\s*:.*", f"release     : {number}"),
+        (r"^    - https://.*/full\.distro:", f"    - {url}:"),
+        (r"^        hash:.*(?=\n        unpack: false)", f"        hash: {checksum}"),
+    ):
+        recipe, count = re.subn(pattern, replacement, recipe, flags=re.M)
+        if count != 1:
+            raise ValueError(f"Unexpected recipe field: {pattern}")
+    return f"{version} {number} {checksum} {patcher}", recipe
 
 
 if __name__ == "__main__":
-    main()
+    full = json.loads(subprocess.check_output(
+        ["curl", "-fsS", "--retry", "2", "--max-time", "30", MANIFEST]
+    ))["full"]
+    path = Path("stone.yaml")
+    source, recipe = update(sys.argv[1], full, path.read_text())
+    path.write_text(recipe)
+    print(source)

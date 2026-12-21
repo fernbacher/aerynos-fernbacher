@@ -1,30 +1,34 @@
 name        : discord-phoenix-bin
-version     : "2.0.101495"
-release     : 4
+version     : "2.0.102043"
+release     : 7
 homepage    : https://discord.com/
 upstreams   :
-    - https://aur.flwc.cc/repo/x86_64/discord-phoenix-bin-2.0.101495-4-x86_64.pkg.tar.zst:
-        hash: 2126a8704216779b7469ecdb9b2f883102259c4ff8f0532d2a9c0271c7cfa580
+    - https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.102043/full.distro:
+        hash: 7d77c3b393f61941f92a42d99645b19c43b705d450776570ec7ce0a825de6364
+        unpack: false
+    - https://github.com/Vendicated/DiscordPhoenixPatcher/archive/3f3e5e4f73781f2b603329fd8400b7642d146d67.tar.gz:
+        hash: 2aae2759ccbf1bd566936cedecfcb517d86fac50591a6d0ba55578ecf8843ae2
+        rename: patcher.tar.gz
         unpack: false
 summary     : Discord Phoenix development client
 description : |
-    Unofficial packaging of the Discord Phoenix development build for x86_64.
+    Discord Phoenix development build for x86_64 modified with Vendicated's DiscordPhoenixPatcher.
 license     :
     - LicenseRef-Discord
 builddeps   :
+    - nodejs-24
     - bsdtar
 rundeps     :
     - vulkan-loader
 debug       : false
 strip       : false
 install     : |
-    archive="%(sourcedir)/discord-phoenix-bin-%(version)-%(release)-x86_64.pkg.tar.zst"
     app="%(installroot)%(libdir)/discord-phoenix"
-
-    bsdtar --no-same-owner --no-same-permissions -xf "$archive" opt/discord-phoenix/
+    bsdtar -xf "%(sourcedir)/patcher.tar.gz" --strip-components 1
+    node-24 scripts/patchDesktop.ts --input "%(sourcedir)/full.distro" --output files
+    test -x files/bin/discord-phoenix
     %install_dir "$app"
-    cp -a opt/discord-phoenix/. "$app/"
-    rm -f "$app/bin/discord-phoenix-streamdisguise" "$app/bin/streamdisguise"
+    cp -a files/. "$app/"
 
     %install_dir "%(installroot)%(bindir)"
     cat > "%(installroot)%(bindir)/discord-phoenix" <<'EOF'
